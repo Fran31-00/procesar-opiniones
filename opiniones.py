@@ -1,5 +1,6 @@
 import csv
 import spacy
+from pysentimiento import create_analyzer
 
 # 1 - Cargar el CVS, verificar que no haya datos vacios y mostrar cuantos comentarios hay
 # por cada area y por cada polaridad. Calcular el promedio de palabras por comentario
@@ -67,6 +68,7 @@ with open("dataset_opiniones.csv", "r") as archivo:
 # web y palabras vacias (stopwords en espanol). Aplicar lematizacion y mostrar una tabla 
 # comparando 5 comentarios originales con su version limpia
 
+comentarios_procesados = list()
 stopwords = list()
 puntuacion = ['.', ',', ';', ': ', '\'', '\"', '(', ')', '{', '}', '[', ']', '¿', '?', '¡', '!', '-']
 
@@ -96,7 +98,7 @@ for fila in lista_datos:
             palabras_sobrantes.append(palabra)
     
     texto_reducido = " ".join(palabras_sobrantes)
-    print (texto_reducido)
+    #print (texto_reducido)
 
     #lematizacion
     doc = nlp(texto_reducido)
@@ -107,7 +109,21 @@ for fila in lista_datos:
 
     texto_limpio = " ".join(lemas)
 
-    print (" - " + texto_limpio)
+    #print (" - " + texto_limpio)
+    comentarios_procesados.append(texto_limpio)
+
+print (comentarios_procesados)
 
 #with open("dataset_opiniones_resultado.csv", "w") as archivo:
 #    datos = csv.writer(archivo)
+
+
+# Aplica una libreria o diccionario de sentimiento en español para calcular automaticamente si
+# cada comentario es positivo, negativo o neutro. Comparar el resultado con la columna 
+# polaridad_referencia del CSV
+
+analizador = create_analyzer(task="sentiment", lang="es")
+
+for i, comentario in enumerate (comentarios_procesados):
+    resultado = analizador.predict(comentario).output
+    print (f"{comentario} - {resultado} ({lista_datos[i][3]})")
