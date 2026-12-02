@@ -1,6 +1,9 @@
 import csv
 import spacy
 from pysentimiento import create_analyzer
+from sklearn.feature_extraction.text import TfidfVectorizer
+import matplotlib.pyplot as plt
+import copy
 
 # 1 - Cargar el CVS, verificar que no haya datos vacios y mostrar cuantos comentarios hay
 # por cada area y por cada polaridad. Calcular el promedio de palabras por comentario
@@ -20,7 +23,7 @@ estadisticas = {
 
 lista_datos = list()
 
-with open("dataset_opiniones.csv", "r") as archivo:
+with open("dataset_opiniones.csv", "r", encoding="utf-8") as archivo:
     datos = csv.reader(archivo)
     for fila in datos:
         #Saltar primera fila
@@ -64,13 +67,15 @@ with open("dataset_opiniones.csv", "r") as archivo:
 
     print (estadisticas)
 
-# 2 - Convertir los textos a minusculas y eliminar signos de puntuacion, enlaces
+# 2 - Convertir los textos a minusculas y eliminar signos de puntuacion, numeros, enlaces
 # web y palabras vacias (stopwords en espanol). Aplicar lematizacion y mostrar una tabla 
 # comparando 5 comentarios originales con su version limpia
 
+respaldo_original = copy.deepcopy(lista_datos)
 comentarios_procesados = list()
 stopwords = list()
-puntuacion = ['.', ',', ';', ': ', '\'', '\"', '(', ')', '{', '}', '[', ']', '¿', '?', '¡', '!', '-']
+eliminar = ['.', ',', ';', ':', '\'', '\"', '(', ')', '{', '}', '[', ']', '¿', '?', '¡', '!', '-',
+            '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
 
 #Cargar stopwords desde archivo
 with open("stopwords-es.txt", encoding="utf-8") as archivo:
@@ -84,13 +89,13 @@ for fila in lista_datos:
     #Convertir a minusculas
     fila[2] = fila[2].lower()
 
-    #Eliminar signos de puntuacion
-    for signo in puntuacion:
-        if (signo in fila[2]):
-            fila[2] = fila[2].replace(signo, "")
+    #Eliminar signos de puntuacion y numeros
+    for caracter in eliminar:
+        if (caracter in fila[2]):
+            fila[2] = fila[2].replace(caracter, "")
 
     #Eliminar stopwords
-    texto_dividido = fila[2].split(" ")
+    texto_dividido = fila[2].split()
     palabras_sobrantes = list()
 
     for palabra in texto_dividido:
@@ -98,7 +103,6 @@ for fila in lista_datos:
             palabras_sobrantes.append(palabra)
     
     texto_reducido = " ".join(palabras_sobrantes)
-    #print (texto_reducido)
 
     #lematizacion
     doc = nlp(texto_reducido)
@@ -111,14 +115,79 @@ for fila in lista_datos:
 
     #print (" - " + texto_limpio)
     comentarios_procesados.append(texto_limpio)
+    fila[2] = texto_limpio
 
-print (comentarios_procesados)
+# 3 - Convertir textos limpios a vectores TD-IDF, incluyend palabras sueltas y pares de
+# palabras (ngram_range=(1,2)). Generar un grafico de barras con los 15 terminos o frases
+# mas relevantes en los comentarios negativos y otro comparando las palabras mas
+# frecuentes por area
 
-#with open("dataset_opiniones_resultado.csv", "w") as archivo:
-#    datos = csv.writer(archivo)
+if (input("Generar/actualizar graficas? (S/N):").lower().strip() == "s"):
+    listas_categorizadas = {
+        "Docencia": [],
+        "Plataforma Virtual": [],
+        "Infraestructura": [],
+        "Atencion Administrativa": [],
+        "Biblioteca": [],
+        "Negativos": [],
+    }
+
+    #Categorizar datos una vez procesados los comentarios
+    for fila in lista_datos:
+        #Categorizar por area
+        match fila[1]:
+            case "Docencia":
+                listas_categorizadas["Docencia"].append(fila[2])
+            case "Plataforma Virtual":
+                listas_categorizadas["Plataforma Virtual"].append(fila[2])
+            case "Infraestructura":
+                listas_categorizadas["Infraestructura"].append(fila[2])
+            case "Atención Administrativa":
+                listas_categorizadas["Atencion Administrativa"].append(fila[2])
+            case "Biblioteca":
+                listas_categorizadas["Biblioteca"].append(fila[2])
+
+        #Categorizar comentarios negativos
+        if (fila[3] == "Negativa"):
+            listas_categorizadas["Negativos"].append(fila[2])
 
 
-# Aplica una libreria o diccionario de sentimiento en español para calcular automaticamente si
+    for clave, lista in listas_categorizadas.items():
+        #Convertir en vector TF-IDF
+        vectorizador = TfidfVectorizer(ngram_range=(1, 2))
+        x = vectorizador.fit_transform(listas_categorizadas[clave])
+
+        terminos = vectorizador.get_feature_names_out()
+        promedios = x.mean(axis=0).A1
+        indices = promedios.argsort()[::-1][:15]
+
+
+        #print (f"Terminos mas relevantes en comentarios de categoria \"{clave}\"")
+        gr_terminos = []
+        gr_valores = []
+        for i in indices:
+            gr_terminos.append(terminos[i])
+            gr_valores.append(promedios[i])
+            #print(f"{terminos[i]}: {promedios[i]:.4f}")
+
+        if (clave == "Negativos"):
+            plt.clf()
+
+        #Ajusta y generar graficas
+        plt.rcParams["font.size"] = '6'
+        plt.rcParams["figure.autolayout"] = True
+        plt.bar(gr_terminos, gr_valores, label=clave)
+        plt.title(clave)
+        plt.xlabel("Terminos")
+        plt.ylabel("TF-IDF")
+        plt.xticks(rotation=45, ha='right')
+        plt.tight_layout() #linea agregada por copilot
+        plt.legend()
+        plt.savefig(f"{clave}.png", bbox_inches="tight")
+
+    print ("Graficas generadas \n")
+
+# 4 - Aplica una libreria o diccionario de sentimiento en español para calcular automaticamente si
 # cada comentario es positivo, negativo o neutro. Comparar el resultado con la columna 
 # polaridad_referencia del CSV
 
@@ -126,4 +195,8 @@ analizador = create_analyzer(task="sentiment", lang="es")
 
 for i, comentario in enumerate (comentarios_procesados):
     resultado = analizador.predict(comentario).output
-    print (f"{comentario} - {resultado} ({lista_datos[i][3]})")
+    print (f"{i+1} - {resultado} (originalmente {lista_datos[i][3]}) - {comentario}")
+    print (f"  Original: {respaldo_original[i][2]}\n")
+
+#with open("dataset_opiniones_resultado.csv", "w") as archivo:
+#    datos = csv.writer(archivo)

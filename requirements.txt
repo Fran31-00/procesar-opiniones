@@ -1,3 +1,4 @@
 wheel
 setuptools
 pysentimiento
+scikit-learn
