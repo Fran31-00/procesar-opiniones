@@ -1,9 +1,10 @@
-import csv
+import csv, copy
 import spacy
 from pysentimiento import create_analyzer
 from sklearn.feature_extraction.text import TfidfVectorizer
 import matplotlib.pyplot as plt
-import copy
+from rich.console import Console
+from rich.table import Table
 
 # 1 - Cargar el CVS, verificar que no haya datos vacios y mostrar cuantos comentarios hay
 # por cada area y por cada polaridad. Calcular el promedio de palabras por comentario
@@ -99,7 +100,7 @@ for fila in lista_datos:
     palabras_sobrantes = list()
 
     for palabra in texto_dividido:
-        if ((palabra not in stopwords) and ("http:" not in palabra)):
+        if ((palabra not in stopwords) and ("http" not in palabra)):
             palabras_sobrantes.append(palabra)
     
     texto_reducido = " ".join(palabras_sobrantes)
@@ -117,6 +118,13 @@ for fila in lista_datos:
     comentarios_procesados.append(texto_limpio)
     fila[2] = texto_limpio
 
+tabla = Table(title="Original vs. Limpio")
+consola = Console()
+
+for fila_o, fila_l in zip(respaldo_original, comentarios_procesados):
+    tabla.add_row(fila_o[2], fila_l)
+
+consola.print(tabla)
 # 3 - Convertir textos limpios a vectores TD-IDF, incluyend palabras sueltas y pares de
 # palabras (ngram_range=(1,2)). Generar un grafico de barras con los 15 terminos o frases
 # mas relevantes en los comentarios negativos y otro comparando las palabras mas
@@ -177,7 +185,9 @@ if (input("Generar/actualizar graficas? (S/N):").lower().strip() == "s"):
         plt.rcParams["font.size"] = '6'
         plt.rcParams["figure.autolayout"] = True
         plt.bar(gr_terminos, gr_valores, label=clave)
-        plt.title(clave)
+        plt.title("Relevancia de Terminos")
+        if (clave == "Negativos"):
+            plt.title(clave)
         plt.xlabel("Terminos")
         plt.ylabel("TF-IDF")
         plt.xticks(rotation=45, ha='right')
@@ -197,6 +207,3 @@ for i, comentario in enumerate (comentarios_procesados):
     resultado = analizador.predict(comentario).output
     print (f"{i+1} - {resultado} (originalmente {lista_datos[i][3]}) - {comentario}")
     print (f"  Original: {respaldo_original[i][2]}\n")
-
-#with open("dataset_opiniones_resultado.csv", "w") as archivo:
-#    datos = csv.writer(archivo)
