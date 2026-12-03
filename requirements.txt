@@ -4,4 +4,4 @@ spacy
 pysentimiento
 scikit-learn
 rich
-matplotlin
+matplotlib
