@@ -1,4 +1,7 @@
 wheel
 setuptools
+spacy
 pysentimiento
 scikit-learn
+rich
+matplotlin
