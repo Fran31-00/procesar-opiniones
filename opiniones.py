@@ -123,6 +123,8 @@ consola = Console()
 
 for fila_o, fila_l in zip(respaldo_original, comentarios_procesados):
     tabla.add_row(fila_o[2], fila_l)
+    if (fila_o[0] == "5"):
+        break
 
 consola.print(tabla)
 # 3 - Convertir textos limpios a vectores TD-IDF, incluyend palabras sueltas y pares de
