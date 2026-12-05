@@ -47,11 +47,7 @@ Los graficos de seccion son generacos de forma acumulativa y cada area se va sum
 
 ## Instalación
 
-Desde una terminal de PowerShell, ubicarse en la carpeta del proyecto:
-
-```powershell
-cd <ruta-del-proyecto>
-```
+Desde una terminal de PowerShell, ubicarse en la carpeta del proyecto
 
 Crear y activar un entorno virtual:
 
