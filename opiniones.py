@@ -119,6 +119,9 @@ for fila in lista_datos:
     fila[2] = texto_limpio
 
 tabla = Table(title="Original vs. Limpio")
+tabla.add_column("Original")
+tabla.add_column("Limpio")
+
 consola = Console()
 
 for fila_o, fila_l in zip(respaldo_original, comentarios_procesados):
